@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Employee Timekeeping App</title>
+<style>
+  :root {
+    --main-blue: #007AFF;
+    --light-blue: #E8F3FF;
+    --mid-blue: #66B2FF;
+    --dark-blue: #004A99;
+    --grey: #D3D3D3;
+    --dark-grey: #888;
+    --red: #E53935;
+    --green: #2E7D32;
+    --bg: #F7FAFC;
+    --txt: #2D3748;
+  }
+  * {box-sizing:border-box; margin:0; padding:0; font-family: 'Segoe UI', Roboto, Arial, sans-serif;}
+  body {background:var(--bg); max-width:420px; margin:auto; color:var(--txt);}
+  .page {display:none; padding:1.2rem; min-height:100vh; padding-bottom:5rem;}
+  .page.active {display:block;}
+
+  /* Splash: Large logo + app name ONLY here */
+  #pg-splash {
+    display:flex; flex-direction:column; align-items:center; justify-content:center; background:white;
+  }
+  .splash-icon {
+    width:160px; height:160px; margin-bottom:1.5rem;
+    background:radial-gradient(circle at center, #fff 45%, var(--dark-blue) 46%, var(--dark-blue) 80%, var(--main-blue) 81%, var(--main-blue) 90%, transparent 91%);
+    position:relative; border-radius:50%; box-shadow:0 6px 16px rgba(0,122,255,.15);
+  }
+  .splash-icon::before {content:""; position:absolute; top:10px; left:50%; transform:translateX(-50%); width:30px; height:15px; background:var(--dark-blue); border-radius:4px;}
+  .splash-icon::after {content:""; position:absolute; top:40px; left:50%; transform:translateX(-50%); width:60px; height:60px; background:var(--main-blue); border-radius:50%;}
+  .splash-user {position:absolute; top:45px; left:50%; transform:translateX(-50%); width:40px; height:45px;}
+  .splash-head {width:25px; height:25px; background:white; border-radius:50%; margin:0 auto;}
+  .splash-check {width:18px; height:12px; border-bottom:3px solid white; border-left:3px solid white; transform:rotate(-45deg); margin:-10px auto 0;}
+  .splash-body {width:40px; height:25px; background:white; border-radius:12px 12px 0 0; margin-top:-5px;}
+  .splash-title {font-size:1.4rem; font-weight:bold; color:var(--dark-blue); margin-bottom:3rem;}
+
+  /* Other pages: SMALL LOGO ONLY */
+  .small-logo {
+    width:45px; height:45px; margin:0 auto .8rem;
+    background:radial-gradient(circle at center, #fff 45%, var(--dark-blue) 46%, var(--dark-blue) 80%, var(--main-blue) 81%, var(--main-blue) 90%, transparent 91%);
+    position:relative; border-radius:50%;
+  }
+  .small-logo::before {content:""; position:absolute; top:3px; left:50%; transform:translateX(-50%); width:9px; height:4px; background:var(--dark-blue); border-radius:2px;}
+  .small-logo::after {content:""; position:absolute; top:12px; left:50%; transform:translateX(-50%); width:18px; height:18px; background:var(--main-blue); border-radius:50%;}
+  .small-logo-user {position:absolute; top:14px; left:50%; transform:translateX(-50%); width:12px; height:14px;}
+  .small-logo-head {width:7px; height:7px; background:white; border-radius:50%; margin:0 auto;}
+  .small-logo-check {width:6px; height:4px; border-bottom:2px solid white; border-left:2px solid white; transform:rotate(-45deg); margin:-3px auto 0;}
+  .small-logo-body {width:12px; height:8px; background:white; border-radius:4px 4px 0 0; margin-top:-2px;}
+
+  /* UI Styles */
+  .styled-panel {background:white; border-radius:20px; border:1px solid var(--mid-blue); padding:1.2rem; margin:1.2rem 0; box-shadow:0 4px 12px rgba(0,122,255,.08);}
+  .panel-heading {background:linear-gradient(135deg,var(--main-blue),var(--mid-blue)); color:white; padding:.7rem 1rem; margin:-1.2rem -1.2rem 1rem; border-radius:20px 20px 0 0; font-weight:600; text-align:center;}
+  .grid-4 {display:grid; grid-template-columns:1fr 1fr 1fr 1fr; text-align:center; gap:.5rem;}
+  .grid-2 {display:grid; grid-template-columns:1fr 1fr; gap:.8rem;}
+  .panel-label {color:var(--main-blue); font-weight:600; font-size:.95rem; margin-bottom:.3rem;}
+  .panel-value {font-size:1.1rem; font-weight:bold;}
+  .panel-value.na {color:var(--dark-grey);}
+  .panel-value.in {color:var(--main-blue);}
+  .panel-value.out {color:var(--red);}
+  .location-status {text-align:center; font-size:.9rem; font-weight:500; padding:.4rem; border-radius:20px; background:var(--light-blue); color:var(--green); margin-bottom:.8rem;}
+  .divider {border-bottom:1px solid var(--light-blue); margin:.8rem 0;}
+
+  /* Buttons */
+  .btn {width:100%; padding:1rem; border:none; border-radius:50px; font-weight:600; font-size:1.05rem; cursor:pointer; margin:.5rem 0; transition:all .25s ease;}
+  .btn.active {background:linear-gradient(135deg,var(--main-blue),var(--mid-blue)); color:white;}
+  .btn.active:hover {box-shadow:0 6px 16px rgba(0,122,255,.2);}
+  .btn.done {background:var(--grey); color:white; opacity:.6; cursor:not-allowed;}
+  .btn.sec {background:white; border:2px solid var(--main-blue); color:var(--main-blue);}
+  .btn.sec:hover {background:var(--light-blue);}
+
+  /* Forms */
+  h2,h3 {text-align:center; margin-bottom:.4rem; color:var(--dark-blue); font-weight:600;}
+  .form-group {margin-bottom:1rem;}
+  label {display:block; margin-bottom:.3rem; font-size:.9rem; font-weight:500; color:var(--txt);}
+  input, textarea {width:100%; padding:.85rem; border:1px solid var(--mid-blue); border-radius:14px; font-size:1rem; background:#fff; transition:border-color .2s;}
+  input:focus, textarea:focus {outline:none; border-color:var(--main-blue); box-shadow:0 0 0 3px rgba(0,122,255,.1);}
+  input:read-only, textarea:read-only {background:var(--light-blue); color:var(--txt);}
+  .adjust-area textarea {min-height:80px; resize:vertical;}
+
+  /* Navigation */
+  .nav {position:fixed; bottom:0; left:0; right:0; background:white; display:flex; justify-content:space-around; padding:.7rem 0; border-top:1px solid var(--light-blue);}
+  .nav button {background:none; border:none; font-size:.9rem; color:#666; cursor:pointer; padding:.3rem .5rem; border-radius:10px; transition:background .2s;}
+  .nav button:hover {background:var(--light-blue);}
+  .nav .on {color:var(--main-blue); font-weight:bold; background:var(--light-blue);}
+</style>
+</head>
+<body>
+
+<!-- Splash Page: Malaking Logo + Pangalan ng App -->
+<div id="pg-splash" class="page active">
+  <div class="splash-icon"><div class="splash-user"><div class="splash-head"></div><div class="splash-check"></div><div class="splash-body"></div></div></div>
+  <div class="splash-title">Employee Timekeeping App</div>
+  <button class="btn active" onclick="go('pg-login')" style="width:80%;">Get Started</button>
+</div>
+
+<!-- Login: Maliit na Logo Lang -->
+<div id="pg-login" class="page">
+  <div class="small-logo"><div class="small-logo-user"><div class="small-logo-head"></div><div class="small-logo-check"></div><div class="small-logo-body"></div></div></div>
+  <h2>Sign In</h2>
+  <div class="styled-panel">
+    <div class="panel-heading">Account Access</div>
+    <div class="form-group"><label>Employee ID</label><input placeholder="e.g. EMP‑00105"></div>
+    <div class="form-group"><label>Password</label><input type="password" id="pwd"><small style="float:right;color:var(--main-blue);cursor:pointer" onclick="togglePwd()">Show / Hide</small></div>
+  </div>
+  <button class="btn active" onclick="go('pg-time')">Sign In</button>
+</div>
+
+<!-- Attendance: Maliit na Logo Lang -->
+<div id="pg-time" class="page">
+  <div class="small-logo"><div class="small-logo-user"><div class="small-logo-head"></div><div class="small-logo-check"></div><div class="small-logo-body"></div></div></div>
+  <h3>Attendance Record</h3>
+  <div class="location-status">📍 Location: Working Area (Active)</div>
+  <div class="styled-panel grid-4">
+    <div class="panel-heading" style="grid-column:1/5;">Today’s Attendance</div>
+    <div><div class="panel-label">Time In</div><div id="val‑in" class="panel-value na">n/a</div></div>
+    <div><div class="panel-label">Break In</div><div id="val‑brk‑in" class="panel-value na">n/a</div></div>
+    <div><div class="panel-label">Break Out</div><div id="val‑brk‑out" class="panel-value na">n/a</div></div>
+    <div><div class="panel-label">Time Out</div><div id="val‑out" class="panel-value na">n/a</div></div>
+  </div>
+  <div class="grid-2"><button id="btn‑in" class="btn active" onclick="doTimeIn()">Time In</button><button id="btn‑out" class="btn active" onclick="doTimeOut()">Time Out</button></div>
+  <button id="btn‑break" class="btn active" onclick="toggleBreak()">Break Time</button>
+</div>
+
+<!-- Logs: Maliit na Logo Lang -->
+<div id="pg-logs" class="page">
+  <div class="small-logo"><div class="small-logo-user"><div class="small-logo-head"></div><div class="small-logo-check"></div><div class="small-logo-body"></div></div></div>
+  <h3>Attendance History</h3>
+  <div class="styled-panel">
+    <div class="panel-heading">Recent Records</div>
+    <div style="display:flex;justify-content:space-between;padding:.5rem 0;"><span>06 Jun</span><span>05:02 AM – 07:49 PM</span><span>14 h 47 m</span></div>
+    <div class="divider"></div>
+    <div style="display:flex;justify-content:space-between;padding:.5rem 0;"><span>05 Jun</span><span>06:10 AM – 06:05 PM</span><span>11 h 55 m</span></div>
+    <div class="divider"></div>
+    <div style="display:flex;justify-content:space-between;padding:.5rem 0;"><span>04 Jun</span><span>08:18 AM – 05:00 PM</span><span>8 h 42 m</span></div>
+  </div>
+  <button class="btn sec">Export to CSV</button>
+</div>
+
+<!-- Profile: Maliit na Logo Lang -->
+<div id="pg-info" class="page">
+  <div class="small-logo"><div class="small-logo-user"><div class="small-logo-head"></div><div class="small-logo-check"></div><div class="small-logo-body"></div></div></div>
+  <h3>My Profile</h3>
+  <div class="styled-panel">
+    <div class="panel-heading">Personal Details</div>
+    <div class="form-group"><label>Full Name</label><input id="prof‑name" value="Juan Dela Cruz" readonly></div>
+    <div class="form-group"><label>Position</label><input id="prof‑pos" value="Admin Staff" readonly></div>
+    <div class="form-group"><label>Department</label><input id="prof‑dept" value="HR & Admin" readonly></div>
+    <div class="form-group"><label>Contact No.</label><input id="prof‑cont" value="+63 917 123 4567" readonly></div>
+    <div class="form-group"><label>Email</label><input id="prof‑email" value="juan@company.ph" readonly></div>
+  </div>
+  <button id="prof‑btn" class="btn sec" onclick="toggleProfileEdit()">Edit Profile</button>
+</div>
+
+<!-- Schedule: Maliit na Logo Lang -->
+<div id="pg-sched" class="page">
+  <div class="small-logo"><div class="small-logo-user"><div class="small-logo-head"></div><div class="small-logo-check"></div><div class="small-logo-body"></div></div></div>
+  <h3>My Schedule</h3>
+  <div class="styled-panel">
+    <div class="panel-heading">Current Shifts</div>
+    <div style="display:flex;justify-content:space-between;padding:.5rem 0;"><span>Monday – Friday</span><span>08:00 – 17:00</span></div>
+    <div class="divider"></div>
+    <div style="display:flex;justify-content:space-between;padding:.5rem 0;"><span>Saturday – Sunday</span><span>Day Off</span></div>
+  </div>
+  <div class="styled-panel adjust-area">
+    <div class="panel-heading">Request Adjustment</div>
+    <textarea id="adjust‑req" placeholder="Enter new preferred schedule, reason, or dates..." readonly></textarea>
+  </div>
+  <button id="adjust‑btn" class="btn sec" onclick="toggleAdjustment()">Request Adjustment</button>
+</div>
+
+<!-- Company: Maliit na Logo Lang -->
+<div id="pg-comp" class="page">
+  <div class="small-logo"><div class="small-logo-user"><div class="small-logo-head"></div><div class="small-logo-check"></div><div class="small-logo-body"></div></div></div>
+  <h3>Company Details</h3>
+  <div class="styled-panel">
+    <div class="panel-heading">Workplace Info</div>
+    <div class="form-group"><label>Company Name</label><input id="comp‑name" value="ABC Solutions Inc." readonly></div>
+    <div class="form-group"><label>Office Address</label><input id="comp‑addr" value="Makati City, Metro Manila" readonly></div>
+    <div class="form-group"><label>Contact Person</label><input id="comp‑cont‑name" value="Ms. Ana Reyes" readonly></div>
+    <div class="form-group"><label>Contact Number</label><input id="comp‑cont‑no" value="(02) 8123‑4567" readonly></div>
+    <div class="form-group"><label>Work Policies</label><textarea id="comp‑policy" rows="3" readonly>Grace period: first 10 min. Overtime: +25 % over 8 h.</textarea></div>
+  </div>
+  <button id="comp‑btn" class="btn sec" onclick="toggleCompEdit()">Edit Details</button>
+  <button class="btn sec" onclick="go('pg-login')">Logout</button>
+</div>
+
+<!-- Navigation -->
+<div class="nav">
+  <button onclick="go('pg-time');setNav(this)" class="on">⏱ Time</button>
+  <button onclick="go('pg-logs');setNav(this)">📋 Logs</button>
+  <button onclick="go('pg-info');setNav(this)">👤 Profile</button>
+  <button onclick="go('pg-sched');setNav(this)">🗓 Schedule</button>
+  <button onclick="go('pg-comp');setNav(this)">🏢 Company</button>
+</div>
+
+<script>
+function go(id) {document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function setNav(el) {document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('on'));el.classList.add('on');}
+function togglePwd() {const f=document.getElementById('pwd');f.type=f.type==='password'?'text':'password';}
+function getTimeStr(){return new Date().toLocaleTimeString('en-PH',{hour12:true,hour:'2-digit',minute:'2-digit'});}
+
+let breakState=0;
+function doTimeIn(){document.getElementById('val‑in').textContent=getTimeStr();document.getElementById('val‑in').className='panel-value in';document.getElementById('btn‑in').classList.add('done');}
+function doTimeOut(){document.getElementById('val‑out').textContent=getTimeStr();document.getElementById('val‑out').className='panel-value out';document.getElementById('btn‑out').classList.add('done');}
+function toggleBreak(){if(breakState===0){document.getElementById('val‑brk‑in').textContent=getTimeStr();document.getElementById('val‑brk‑in').className='panel-value in';breakState=1;}else if(breakState===1){document.getElementById('val‑brk‑out').textContent=getTimeStr();document.getElementById('val‑brk‑out').className='panel-value in';document.getElementById('btn‑break').classList.add('done');breakState=2;}}
+
+let profEdit=false; const profFields=document.querySelectorAll('#pg-info input');
+function toggleProfileEdit(){profEdit=!profEdit;profFields.forEach(f=>f.readOnly=!profEdit);const btn=document.getElementById('prof‑btn');btn.textContent=profEdit?'Save Profile':'Edit Profile';if(!profEdit)alert('✅ Profile saved.');}
+
+let adjustEdit=false; const adjustField=document.getElementById('adjust‑req');
+function toggleAdjustment(){adjustEdit=!adjustEdit;adjustField.readOnly=!adjustEdit;const btn=document.getElementById('adjust‑btn');btn.textContent=adjustEdit?'Submit Request':'Request Adjustment';if(!adjustEdit)alert('✅ Request submitted.');}
+
+let compEdit=false; const compFields=document.querySelectorAll('#pg-comp input, #pg-comp textarea');
+function toggleCompEdit(){compEdit=!compEdit;compFields.forEach(f=>f.readOnly=!compEdit);const btn=document.getElementById('comp‑btn');btn.textContent=compEdit?'Save Details':'Edit Details';if(!compEdit)alert('✅ Company details saved.');}
+</script>
+</body>
+</html>
